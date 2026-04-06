@@ -1,0 +1,39 @@
+name: vit-nafnet-val-images
+suffix: _derained
+model: denoising
+distortion: derain
+gpu_ids: [0]
+crop_border: 0
+use_tb_logger: false
+
+sde:
+  max_sigma: 20
+  T: 100
+  schedule: cosine
+  eps: 0.005
+  sampling_mode: posterior
+
+degradation:
+  sigma: 25
+  noise_type: G
+  scale: 4
+
+datasets:
+  test1:
+    name: Val_Images
+    mode: LQGT
+    n_workers: 0
+    dataroot_GT: ../../../datasets/rain/testH/GT
+    dataroot_LQ: ../../../datasets/rain/testH/LQ
+
+network_G:
+  which_model_G: ConditionalViTNAFNet
+  setting:
+    width: 32
+    middle_blk_num: 2
+    enc_blk_nums: [1, 1, 1, 14]
+    dec_blk_nums: [1, 1, 1, 1]
+
+path:
+  pretrain_model_G: ../../../experiments/deraining/vit-nafnet-derain-mps/models/latest_G.pth
+  strict_load: true

@@ -1,0 +1,13 @@
+.DS_Store
+sftp-config.json
+
+*.md
+datasets/
+experiments/
+results/
+__pycache__/
+*.pyc
+**/log/
+*.log
+**/*.log
+codes/config/deraining/log

@@ -1,0 +1,73 @@
+# IR-SDE ViT-NAFNet Config (Image-Space Hybrid) — Gaussian Denoising
+
+name: vit-nafnet-denoise
+suffix: ~
+model: denoising
+# NOTE: denoising-sde does not use 'distortion' key — it uses DenoisingSDE
+gpu_ids: [0]
+use_tb_logger: true
+
+sde:
+  max_sigma: 50
+  T: 1000
+  schedule: cosine
+
+degradation:
+  sigma: 50
+  noise_type: G  # Gaussian noise
+
+datasets:
+  train:
+    name: Train_Dataset
+    mode: GT                           # GT-only — LQ generated on the fly via add_noise
+    dataroot_GT: /content/drive/MyDrive/GTSRB_Denoise_Train/GT
+    use_shuffle: true
+    n_workers: 2
+    batch_size: 4
+    GT_size: 128
+    use_flip: true
+    use_rot: true
+    color: RGB
+  val:
+    name: Val_Dataset
+    mode: GT
+    dataroot_GT: /content/drive/MyDrive/GTSRB_Denoise_Val/GT
+
+network_G:
+  which_model_G: ConditionalViTNAFNet
+  setting:
+    width: 32
+    middle_blk_num: 2
+    enc_blk_nums: [1, 1, 1, 14]
+    dec_blk_nums: [1, 1, 1, 1]
+
+path:
+  pretrain_model_G: ~
+  strict_load: true
+  resume_state: ~
+
+train:
+  optimizer: AdamW
+  lr_G: !!float 5e-4
+  weight_decay_G: 0
+  lr_scheme: TrueCosineAnnealingLR
+  beta1: 0.9
+  beta2: 0.999
+  niter: 11500
+  warmup_iter: 1150
+  eta_min: !!float 1e-7
+  restarts: []
+  restart_weights: []
+  lr_gamma: 0.5
+  clear_state: false
+
+  is_weighted: false
+  loss_type: l1              # Denoising uses l1; charbonnier also works
+  weight: 1.0
+
+  manual_seed: 0
+  val_freq: !!float 1150
+
+logger:
+  print_freq: 10
+  save_checkpoint_freq: !!float 1150

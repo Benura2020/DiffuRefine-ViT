@@ -1,0 +1,49 @@
+name: latent-vitformer-images
+suffix: _derained
+model: latent_denoising
+distortion: derain
+gpu_ids: [0]
+crop_border: 0
+
+sde:
+  max_sigma: 10
+  T: 100
+  schedule: cosine
+  eps: 0.005
+  sampling_mode: posterior
+
+degradation:
+  sigma: 25
+  noise_type: G
+  scale: 4
+
+datasets:
+  test1:
+    name: custom_images
+    mode: LQ
+    dataroot_GT: ~
+    dataroot_LQ: ../../../images
+
+network_G:
+  which_model_G: ViTFormer
+  setting:
+    in_channels: 8
+    dim: 24
+    num_blocks: [1, 2, 2, 2]
+    num_heads: [1, 2, 2, 4]
+    ffn_expansion: 2.66
+    bias: false
+
+network_L:
+  which_model_L: UNet
+  setting:
+    in_ch: 3
+    out_ch: 3
+    ch: 24
+    ch_mult: [1, 2, 2]
+    embed_dim: 8
+
+path:
+  pretrain_model_G: ../../../experiments/deraining/latent-vitformer-derain-mps/models/latest_G.pth
+  pretrain_model_L: ../../../experiments/deraining/latent-vitformer-derain-mps/models/latest_L.pth
+  strict_load: true

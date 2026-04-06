@@ -1,0 +1,96 @@
+#### general settings
+name: latent-vitformer-derain-mps
+use_tb_logger: true
+model: latent_denoising
+distortion: derain
+gpu_ids: [0]    # ignored on MPS; device selection is handled automatically
+
+sde:
+  max_sigma: 10
+  T: 100
+  schedule: cosine
+  eps: 0.005
+  sampling_mode: posterior
+
+degradation:
+  sigma: 25
+  noise_type: G
+  scale: 4
+
+#### datasets
+datasets:
+  train:
+    name: Train_Dataset
+    mode: LQGT
+    dataroot_GT: ../../../datasets/rain/trainH/GT
+    dataroot_LQ: ../../../datasets/rain/trainH/LQ
+
+    use_shuffle: true
+    n_workers: 0             # MPS: set n_workers=0 to avoid multiprocessing issues
+    batch_size: 2
+    GT_size: 96
+    LR_size: 96
+    use_flip: true
+    use_rot: true
+    color: RGB
+  val:
+    name: Val_Dataset
+    mode: LQGT
+    dataroot_GT: ../../../datasets/rain/testH/GT
+    dataroot_LQ: ../../../datasets/rain/testH/LQ
+
+#### network structures (ViTFormer tiny config: dim=24, ~1.8M params — fastest for MPS)
+network_G:
+  which_model_G: ViTFormer
+  setting:
+    in_channels: 8
+    dim: 24
+    num_blocks: [1, 2, 2, 2]
+    num_heads: [1, 2, 2, 4]
+    ffn_expansion: 2.66
+    bias: false
+
+network_L:
+  which_model_L: UNet
+  setting:
+    in_ch: 3
+    out_ch: 3
+    ch: 24
+    ch_mult: [1, 2, 2]
+    embed_dim: 8
+
+#### path
+path:
+  pretrain_model_G: ~
+  pretrain_model_L: ~
+  strict_load: true
+  resume_state: ~
+
+#### training settings
+train:
+  optimizer: AdamW
+  lr_G: !!float 2e-4
+  lr_scheme: TrueCosineAnnealingLR
+  beta1: 0.9
+  beta2: 0.999
+  niter: 22500                 # 500 epochs × 45 iters/epoch (90 images ÷ batch 2)
+  warmup_iter: 500
+  eta_min: !!float 1e-7
+  restarts: []
+  restart_weights: []
+  lr_gamma: 0.5
+  clear_state: false
+  freeze_latent: false         # MPS quick test: train codec + model together (no pretrain needed)
+
+  is_weighted: false
+  loss_type: charbonnier
+  weight: 1.0
+  weight_decay_G: 0
+
+  manual_seed: 42
+  val_freq: !!float 1125       # validate once per ~25 epochs
+
+#### logger
+logger:
+  print_freq: 50
+  save_checkpoint_freq: !!float 1125

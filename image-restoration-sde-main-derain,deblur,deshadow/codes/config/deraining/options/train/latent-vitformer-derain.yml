@@ -1,0 +1,101 @@
+#### general settings
+name: latent-vitformer-derain
+use_tb_logger: true
+model: latent_denoising
+distortion: derain
+gpu_ids: [0]
+
+sde:
+  max_sigma: 10
+  T: 100
+  schedule: cosine
+  eps: 0.005
+  sampling_mode: posterior
+
+degradation:
+  sigma: 25
+  noise_type: G
+  scale: 4
+
+#### datasets
+datasets:
+  train:
+    name: Train_Dataset
+    mode: LQGT
+    dataroot_GT: ../../../datasets/rain/trainH/GT
+    dataroot_LQ: ../../../datasets/rain/trainH/LQ
+
+    use_shuffle: true
+    n_workers: 2
+    batch_size: 2
+    GT_size: 96
+    LR_size: 96
+    use_flip: true
+    use_rot: true
+    color: RGB
+  val:
+    name: Val_Dataset
+    mode: LQGT
+    dataroot_GT: ../../../datasets/rain/testH/GT
+    dataroot_LQ: ../../../datasets/rain/testH/LQ
+
+#### network structures
+# ViTFormer_S: ~8M params, CNN-ViT hybrid with MDTA attention + AdaLN time conditioning
+# ViTFormer_T: ~2M params, faster but slightly lower quality (recommended for MPS quick test)
+network_G:
+  which_model_G: ViTFormer_S
+  setting:
+    in_channels: 8        # must match embed_dim of latent codec
+    dim: 48               # base feature width  (use 24 for ViTFormer_T)
+    num_blocks: [2, 3, 3, 4]
+    num_heads: [1, 2, 4, 8]
+    ffn_expansion: 2.66
+    bias: false
+
+network_L:
+  which_model_L: UNet
+  setting:
+    in_ch: 3
+    out_ch: 3
+    ch: 24
+    ch_mult: [1, 2, 2]
+    embed_dim: 8
+
+#### path
+path:
+  # Point this to a pre-trained latent codec checkpoint after running train_codec.py
+  # If you skip codec pretraining, set freeze_latent: false below (slower convergence)
+  pretrain_model_G: ~
+  pretrain_model_L: ~          # ← SET THIS after running train_codec.py
+  strict_load: true
+  resume_state: ~
+
+#### training settings
+train:
+  optimizer: AdamW
+  lr_G: !!float 2e-4           # ViTs benefit from slightly higher initial LR with cosine decay
+  lr_scheme: TrueCosineAnnealingLR
+  beta1: 0.9
+  beta2: 0.999                 # 0.999 (not 0.99) — standard AdamW for transformers
+  niter: 25000                 # 10× more than before — minimum for meaningful convergence
+  warmup_iter: 500             # linear LR warmup for first 500 steps
+  eta_min: !!float 1e-7
+  restarts: []
+  restart_weights: []
+  lr_gamma: 0.5
+  clear_state: false
+  # Freeze the codec while training the ViT score model (gives meaningful latent space)
+  freeze_latent: true          # ← IMPORTANT: set to false only if codec is NOT pre-trained
+
+  # criterion — charbonnier is better than plain L1 for rain artifacts
+  is_weighted: false
+  loss_type: charbonnier       # options: l1, l2, charbonnier, charbonnier+freq
+  weight: 1.0
+
+  manual_seed: 42
+  val_freq: !!float 500
+
+#### logger
+logger:
+  print_freq: 100
+  save_checkpoint_freq: !!float 500

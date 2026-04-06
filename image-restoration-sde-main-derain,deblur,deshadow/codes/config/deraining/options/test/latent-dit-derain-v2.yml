@@ -1,0 +1,47 @@
+name: latent-dit-derain-v2-25ep
+suffix: ~
+model: latent_denoising
+distortion: derain
+gpu_ids: [0]
+
+sde:
+  max_sigma: 10
+  T: 100
+  schedule: cosine # linear, cosine
+  eps: 0.005
+  sampling_mode: posterior
+
+degradation:
+  sigma: 25
+  noise_type: G
+  scale: 4
+
+datasets:
+  test1:
+    name: Val_Dataset
+    mode: LQGT
+    dataroot_GT: ../../../datasets/rain/testH/GT
+    dataroot_LQ: ../../../datasets/rain/testH/LQ
+
+#### network structures
+network_G:
+  which_model_G: DiT_S_2
+  setting:
+    input_size: 12
+    in_channels: 8
+    learn_sigma: false
+
+network_L:
+  which_model_L: UNet
+  setting:
+    in_ch: 3
+    out_ch: 3
+    ch: 24
+    ch_mult: [1, 2, 2]
+    embed_dim: 8
+
+#### path
+path:
+  pretrain_model_G: ~
+  pretrain_model_L: ~
+  strict_load: true

@@ -1,0 +1,72 @@
+#### general settings
+name: latent-codec-pretrain
+use_tb_logger: false
+model: latent_denoising    # only used for path/option utils — codec is trained via train_codec.py
+distortion: derain
+gpu_ids: [0]
+
+#### datasets
+datasets:
+  train:
+    name: Train_Dataset
+    mode: GT              # GT-only dataset (no LQ needed for autoencoder training)
+    dataroot_GT: ../../../datasets/rain/trainH/GT
+
+    use_shuffle: true
+    n_workers: 0          # MPS-safe: no multiprocessing
+    batch_size: 4
+    GT_size: 96
+    use_flip: true
+    use_rot: true
+    color: RGB
+
+#### network structures (codec only)
+network_G:
+  which_model_G: ViTFormer_T  # placeholder — not used in train_codec.py
+  setting:
+    in_channels: 8
+    dim: 24
+    num_blocks: [1, 2, 2, 2]
+    num_heads: [1, 2, 2, 4]
+
+network_L:
+  which_model_L: UNet
+  setting:
+    in_ch: 3
+    out_ch: 3
+    ch: 24
+    ch_mult: [1, 2, 2]
+    embed_dim: 8
+
+#### path
+path:
+  pretrain_model_G: ~
+  pretrain_model_L: ~
+  strict_load: true
+  resume_state: ~
+
+#### training settings
+train:
+  optimizer: AdamW
+  lr_G: !!float 2e-4
+  niter: 11500             # 500 epochs × 23 iters/epoch (90 images ÷ batch 4)
+  warmup_iter: -1
+  lr_steps: [5750, 8625]   # decay at ~50% and ~75% of training
+  restarts: []
+  restart_weights: []
+  lr_gamma: 0.5
+  clear_state: false
+  eta_min: !!float 1e-7
+  freeze_latent: false
+
+  is_weighted: false
+  loss_type: l1
+  weight: 1.0
+
+  manual_seed: 0
+  val_freq: !!float 230
+
+#### logger
+logger:
+  print_freq: 50
+  save_checkpoint_freq: !!float 230

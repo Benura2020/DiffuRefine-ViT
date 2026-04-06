@@ -1,0 +1,59 @@
+name: latent-vitformer-derain
+suffix: ~
+model: latent_denoising
+distortion: derain
+gpu_ids: [0]
+crop_border: 0
+
+sde:
+  max_sigma: 10
+  T: 100
+  schedule: cosine
+  eps: 0.005
+  sampling_mode: posterior
+
+degradation:
+  sigma: 25
+  noise_type: G
+  scale: 4
+
+datasets:
+  test1:
+    name: Val_Dataset
+    mode: LQGT
+    dataroot_GT: ../../../datasets/rain/testH/GT
+    dataroot_LQ: ../../../datasets/rain/testH/LQ
+
+  # Uncomment to test on custom images (no GT available)
+  # test2:
+  #   name: custom_images
+  #   mode: LQ
+  #   dataroot_GT: ~
+  #   dataroot_LQ: ../../../results/deraining/latent-dit-images-v2/custom_images
+
+#### network structures
+network_G:
+  which_model_G: ViTFormer_S
+  setting:
+    in_channels: 8
+    dim: 48
+    num_blocks: [2, 3, 3, 4]
+    num_heads: [1, 2, 4, 8]
+    ffn_expansion: 2.66
+    bias: false
+
+network_L:
+  which_model_L: UNet
+  setting:
+    in_ch: 3
+    out_ch: 3
+    ch: 24
+    ch_mult: [1, 2, 2]
+    embed_dim: 8
+
+#### path
+path:
+  # Set these to your trained checkpoint paths after training
+  pretrain_model_G: ~
+  pretrain_model_L: ~
+  strict_load: true

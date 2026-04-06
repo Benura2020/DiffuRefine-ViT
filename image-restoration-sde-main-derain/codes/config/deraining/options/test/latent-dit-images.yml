@@ -1,0 +1,46 @@
+name: latent-dit-images
+suffix: _derained
+model: latent_denoising
+distortion: derain
+gpu_ids: [0]
+
+sde:
+  max_sigma: 10
+  T: 100
+  schedule: cosine # linear, cosine
+  eps: 0.005
+  sampling_mode: posterior
+
+degradation:
+  sigma: 25
+  noise_type: G
+  scale: 4
+
+datasets:
+  test1:
+    name: custom_images
+    mode: LQ
+    dataroot_LQ: ../../../images
+
+#### network structures
+network_G:
+  which_model_G: DiT_B_4
+  setting:
+    input_size: 24
+    in_channels: 8
+    learn_sigma: false
+
+network_L:
+  which_model_L: UNet
+  setting:
+    in_ch: 3
+    out_ch: 3
+    ch: 32
+    ch_mult: [1, 2, 4, 8]
+    embed_dim: 8
+
+#### path
+path:
+  pretrain_model_G: ~
+  pretrain_model_L: ~
+  strict_load: true
